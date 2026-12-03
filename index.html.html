@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Estudio | Estética & Tatuajes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#fdf2f8',       // Rosa pastel muy suave
+                            surface: '#ffffff',  // Tarjetas blancas
+                            soft: '#fce7f3',     // Rosa suave para fondos secundarios
+                            border: '#fbcfe8',   // Bordes rosados sutiles
+                            primary: '#db2777',  // Fucsia / Magenta elegante
+                            accent: '#e11d48',   // Rosa vibrante
+                            pink: '#ec4899'      // Rosa medio vibrante
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-rose-50 via-pink-50 to-fuchsia-50/60 text-zinc-800 font-sans min-h-screen flex flex-col selection:bg-pink-200 selection:text-pink-950">
+
+    <!-- Contenedor de Notificaciones Toast (Reemplazo elegante de alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal para Registrar Abono -->
+    <div id="modal-abono" class="fixed inset-0 z-40 hidden items-center justify-center bg-rose-950/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-pink-200 rounded-2xl max-w-md w-full p-6 shadow-2xl shadow-pink-900/10 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-pink-700 flex items-center gap-2">
+                    <i data-lucide="banknote" class="w-5 h-5 text-pink-600"></i>
+                    Registrar Abono a Cita
+                </h3>
+                <button onclick="cerrarModalAbono()" class="text-zinc-400 hover:text-pink-700 p-1 rounded-lg hover:bg-pink-50 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-abono-info" class="bg-pink-50/80 border border-pink-200/80 rounded-xl p-3.5 mb-4 text-sm space-y-1 text-zinc-700">
+                <!-- Info dinámica -->
+            </div>
+            <form id="form-abono" onsubmit="guardarAbono(event)" class="space-y-4">
+                <input type="hidden" id="abono-cita-id">
+                <div>
+                    <label for="abono-monto" class="block text-xs font-semibold text-pink-900/70 uppercase tracking-wider mb-1.5">Monto adicional abonado ($)</label>
+                    <input type="number" id="abono-monto" step="0.01" min="1" required
+                        class="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-4 py-3 text-zinc-900 focus:outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 text-lg font-semibold">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="cerrarModalAbono()" class="flex-1 px-4 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-800 font-medium border border-pink-200 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-fuchsia-600 hover:from-pink-500 hover:to-fuchsia-500 text-white font-semibold shadow-lg shadow-pink-500/25 transition">
+                        Guardar Abono
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación de Acción (Reemplazo de confirm) -->
+    <div id="modal-confirmar" class="fixed inset-0 z-40 hidden items-center justify-center bg-rose-950/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-pink-200 rounded-2xl max-w-md w-full p-6 shadow-2xl shadow-pink-900/10">
+            <h3 id="confirm-titulo" class="text-lg font-semibold text-zinc-900 mb-2">Confirmar acción</h3>
+            <p id="confirm-mensaje" class="text-sm text-zinc-600 mb-6 leading-relaxed"></p>
+            <div class="flex gap-3">
+                <button type="button" onclick="cerrarModalConfirmar()" class="flex-1 px-4 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-800 font-medium border border-pink-200 transition">
+                    Volver
+                </button>
+                <button type="button" id="btn-confirmar-accion" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-semibold shadow-md shadow-pink-500/20 transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Barra Superior -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-pink-200/80 sticky top-0 z-30 shadow-sm shadow-pink-500/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-600 flex items-center justify-center text-white shadow-md shadow-pink-500/25">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-pink-700 via-rose-600 to-fuchsia-700 bg-clip-text text-transparent">
+                            Estudio de Estética & Tatuajes
+                        </h1>
+                        <p class="text-xs font-medium text-pink-700/70">Uñas • Pestañas • Microblading • Tatuajes</p>
+                    </div>
+                </div>
+
+                <!-- Utilidades de Respaldo JSON / CSV -->
+                <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+                    <button onclick="exportarCSV()" title="Exportar agenda a CSV (Excel)"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-semibold text-pink-800 transition cursor-pointer">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button onclick="exportarJSON()" title="Descargar respaldo JSON"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-semibold text-pink-800 transition cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-pink-600"></i>
+                        <span>Respaldo JSON</span>
+                    </button>
+                    <label title="Importar respaldo JSON"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-semibold text-pink-800 transition cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-fuchsia-600"></i>
+                        <span>Restaurar JSON</span>
+                        <input type="file" id="importar-json-input" accept=".json" onchange="importarJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Navegación por Pestañas -->
+            <nav class="flex gap-2 mt-4 overflow-x-auto pb-1" aria-label="Tabs">
+                <button onclick="cambiarTab('agendar')" id="tab-btn-agendar"
+                    class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-gradient-to-r from-pink-600 to-rose-500 text-white shadow-md shadow-pink-500/20">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    Nueva Cita y WhatsApp
+                </button>
+                <button onclick="cambiarTab('agenda')" id="tab-btn-agenda"
+                    class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap text-pink-900/70 hover:text-pink-900 hover:bg-pink-100/70 border border-transparent">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    Agenda del Día / Próximas
+                </button>
+                <button onclick="cambiarTab('buscar')" id="tab-btn-buscar"
+                    class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap text-pink-900/70 hover:text-pink-900 hover:bg-pink-100/70 border border-transparent">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                    Buscar Cliente
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== PESTAÑA 1: NUEVA CITA Y WHATSAPP ==================== -->
+        <section id="tab-agendar" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Formulario (Izquierda) -->
+            <div class="lg:col-span-7 bg-white border border-pink-200/80 rounded-2xl p-5 sm:p-6 shadow-xl shadow-pink-500/5">
+                <div class="flex items-center justify-between mb-5 pb-3 border-b border-pink-100">
+                    <h2 class="text-lg font-bold text-zinc-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center">
+                            <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                        </span>
+                        Registrar Nueva Cita
+                    </h2>
+                    <span class="text-xs font-medium text-pink-600 bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200/70">* Campos obligatorios</span>
+                </div>
+
+                <form id="form-nueva-cita" onsubmit="agendarCita(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="cliente" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Nombre del cliente *</label>
+                            <input type="text" id="cliente" required placeholder="Ej. Mariana López"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                        <div>
+                            <label for="telefono" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Teléfono WhatsApp (10 dígitos)</label>
+                            <input type="tel" id="telefono" placeholder="Ej. 5512345678"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="servicio" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Servicio *</label>
+                            <select id="servicio" onchange="actualizarDuracionSugerida()"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 font-medium focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                                <option value="Uñas">💅 Uñas (Base: 120 min)</option>
+                                <option value="Pestañas">👁️ Pestañas (Base: 120 min)</option>
+                                <option value="Microblading">✨ Microblading (Base: 180 min)</option>
+                                <option value="Tatuaje">🖋️ Tatuaje (Base: 240 min)</option>
+				<option value="Corte de cabello">✂️ Corte de cabello (Base: 60 min)</option>
+				<option value="Lifting">✨ Lifting (Base: 60 min)</option>
+				<option value="Pienados">💇‍♀️ Peinados (Base: 60 min)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="detalle" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Detalle / Técnica / Zona</label>
+                            <input type="text" id="detalle" placeholder="Ej. Soft Gel, Volumen ruso, Brazo 10cm"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="especialista" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Especialista / Cabina asignada *</label>
+                        <input type="text" id="especialista" list="lista-especialistas" required placeholder="Ej. Valeria / Cabina 1 / Tatuador Alex"
+                            class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        <datalist id="lista-especialistas"></datalist>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="fecha" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Fecha *</label>
+                            <input type="date" id="fecha" required onchange="actualizarVistaPreviaHorario()"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                        <div>
+                            <label for="hora-inicio" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Hora de inicio *</label>
+                            <input type="time" id="hora-inicio" value="11:00" required onchange="actualizarVistaPreviaHorario()"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                        <div>
+                            <label for="duracion" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Duración (min) *</label>
+                            <input type="number" id="duracion" value="120" min="15" max="720" step="15" required oninput="actualizarVistaPreviaHorario()"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                    </div>
+
+                    <!-- Indicador dinámico de bloque horario calculado -->
+                    <div class="bg-gradient-to-r from-pink-50 to-rose-50 border border-pink-200/80 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-pink-950">
+                        <span class="flex items-center gap-1.5 font-medium text-pink-800">
+                            <i data-lucide="clock" class="w-4 h-4 text-pink-600"></i>
+                            Bloque de horario calculado:
+                        </span>
+                        <span id="badge-horario-calculado" class="font-bold text-pink-700 text-sm">11:00 a 13:00 hrs</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="costo-total" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Costo total cotizado ($)</label>
+                            <input type="number" id="costo-total" value="0" min="0" step="10"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 font-medium focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                        <div>
+                            <label for="anticipo" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Anticipo recibido ($)</label>
+                            <input type="number" id="anticipo" value="0" min="0" step="10"
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 font-medium focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                        </div>
+                    </div>
+
+                    <!-- Alerta de empalme en línea -->
+                    <div id="alerta-empalme" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-xl p-3.5 text-sm flex items-start gap-2.5 shadow-sm">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                        <div id="alerta-empalme-texto"></div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-fuchsia-600 hover:from-pink-500 hover:via-rose-400 hover:to-fuchsia-500 text-white font-bold text-sm shadow-lg shadow-pink-500/25 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        Agendar Cita y Generar Confirmación WhatsApp
+                    </button>
+                </form>
+            </div>
+
+            <!-- Vista Previa WhatsApp (Derecha) -->
+            <div class="lg:col-span-5 bg-white border border-pink-200/80 rounded-2xl p-5 sm:p-6 shadow-xl shadow-pink-500/5 flex flex-col">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-pink-100">
+                    <h2 class="text-lg font-bold text-zinc-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        </span>
+                        Confirmación lista para enviar
+                    </h2>
+                    <span id="wa-status-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200">En espera</span>
+                </div>
+
+                <div id="wa-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-pink-200 rounded-2xl bg-pink-50/40">
+                    <div class="w-12 h-12 rounded-full bg-pink-100 border border-pink-200 flex items-center justify-center text-pink-600 mb-3">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-sm text-zinc-800 font-semibold mb-1">Listo para generar mensaje</p>
+                    <p class="text-xs text-zinc-500 max-w-xs leading-relaxed">Agenda una cita en el formulario o selecciona el botón de WhatsApp en cualquier cita registrada para generar su enlace directo.</p>
+                </div>
+
+                <div id="wa-ready-state" class="hidden space-y-4">
+                    <!-- Burbuja estilo WhatsApp sobre fondo pastel -->
+                    <div class="bg-[#efeae2] border border-pink-200/80 rounded-2xl p-4 relative shadow-inner">
+                        <div class="bg-[#dcf8c6] text-zinc-800 rounded-xl rounded-tr-none p-3.5 text-xs sm:text-sm whitespace-pre-line leading-relaxed font-normal shadow-sm border border-emerald-200/70" id="wa-preview-box"></div>
+                        <div class="mt-2.5 flex items-center justify-between text-[11px] text-zinc-600 px-1 font-medium">
+                            <span id="wa-destino-info">Destinatario: Sin número</span>
+                            <span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-check" class="w-3.5 h-3.5"></i> Formato listo</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a id="btn-abrir-wa" href="#" target="_blank" rel="noopener noreferrer"
+                            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            Abrir WhatsApp
+                        </a>
+                        <button type="button" onclick="copiarMensajeWA()"
+                            class="py-3 px-4 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="copy" class="w-4 h-4 text-pink-600"></i>
+                            Copiar texto
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PESTAÑA 2: AGENDA DEL DÍA / PRÓXIMAS ==================== -->
+        <section id="tab-agenda" class="tab-content hidden space-y-6">
+            <!-- Barra de Filtros -->
+            <div class="bg-white border border-pink-200/80 rounded-2xl p-4 sm:p-5 shadow-lg shadow-pink-500/5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="flex items-center h-11 bg-pink-50/70 border border-pink-200 rounded-xl px-4">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none w-full">
+                            <input type="checkbox" id="filtro-todas-proximas" onchange="toggleFiltroFecha()"
+                                class="w-4 h-4 rounded border-pink-300 text-pink-600 focus:ring-pink-500 bg-white">
+                            <span class="text-sm text-pink-950 font-medium">Mostrar todas las próximas desde hoy</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label for="filtro-fecha" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Filtrar por fecha</label>
+                        <input type="date" id="filtro-fecha" onchange="renderizarAgenda()"
+                            class="w-full bg-pink-50/35 border border-pink-200 rounded-xl px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:bg-white focus:border-pink-500 disabled:opacity-45 disabled:cursor-not-allowed">
+                    </div>
+
+                    <div>
+                        <label for="filtro-especialista" class="block text-xs font-semibold text-pink-950/75 uppercase tracking-wider mb-1.5">Filtrar por especialista</label>
+                        <div class="relative">
+                            <input type="text" id="filtro-especialista" oninput="renderizarAgenda()" placeholder="Nombre de especialista..."
+                                class="w-full bg-pink-50/35 border border-pink-200 rounded-xl pl-9 pr-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500">
+                            <i data-lucide="user-check" class="w-4 h-4 text-pink-500 absolute left-3 top-2.5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Tarjetas de Métricas en Tonos Rosa -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white border border-pink-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-pink-900/70 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Citas Activas</span>
+                        <span class="w-7 h-7 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <p id="metric-citas" class="text-2xl sm:text-3xl font-bold text-zinc-900">0</p>
+                </div>
+
+                <div class="bg-white border border-pink-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-pink-900/70 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Total Proyectado</span>
+                        <span class="w-7 h-7 rounded-lg bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <p id="metric-total" class="text-2xl sm:text-3xl font-bold text-zinc-900">$0.00</p>
+                </div>
+
+                <div class="bg-white border border-pink-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-pink-900/70 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Anticipos Recibidos</span>
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <p id="metric-anticipos" class="text-2xl sm:text-3xl font-bold text-emerald-600">$0.00</p>
+                </div>
+
+                <div class="bg-gradient-to-br from-pink-600 to-rose-500 text-white rounded-2xl p-4 sm:p-5 shadow-md shadow-pink-500/20">
+                    <div class="flex items-center justify-between text-pink-100 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Por Cobrar en Estudio</span>
+                        <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center">
+                            <i data-lucide="coins" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <p id="metric-saldo" class="text-2xl sm:text-3xl font-bold text-white">$0.00</p>
+                </div>
+            </div>
+
+            <!-- Tabla Responsiva de Citas -->
+            <div class="bg-white border border-pink-200/80 rounded-2xl shadow-xl shadow-pink-500/5 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pink-50/90 border-b border-pink-200/80 text-[11px] font-bold uppercase tracking-wider text-pink-900/80">
+                                <th class="py-3.5 px-4">ID</th>
+                                <th class="py-3.5 px-4">Fecha / Horario</th>
+                                <th class="py-3.5 px-4">Servicio y Detalle</th>
+                                <th class="py-3.5 px-4">Cliente</th>
+                                <th class="py-3.5 px-4">Especialista</th>
+                                <th class="py-3.5 px-4 text-right">Total</th>
+                                <th class="py-3.5 px-4 text-right">Anticipo</th>
+                                <th class="py-3.5 px-4 text-right">Saldo</th>
+                                <th class="py-3.5 px-4 text-center">Estado</th>
+                                <th class="py-3.5 px-4 text-right">Acciones Rápidas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-agenda-body" class="divide-y divide-pink-100 text-sm">
+                            <!-- Filas dinámicas -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="agenda-empty" class="hidden py-12 px-4 text-center text-zinc-500">
+                    <i data-lucide="calendar-off" class="w-10 h-10 mx-auto text-pink-300 mb-2"></i>
+                    <p class="text-sm font-medium text-zinc-700">No hay citas registradas para los filtros seleccionados.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PESTAÑA 3: BUSCAR CLIENTE ==================== -->
+        <section id="tab-buscar" class="tab-content hidden space-y-6">
+            <div class="bg-white border border-pink-200/80 rounded-2xl p-5 sm:p-6 shadow-xl shadow-pink-500/5">
+                <h2 class="text-lg font-bold text-zinc-900 mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center">
+                        <i data-lucide="user-search" class="w-4 h-4"></i>
+                    </span>
+                    Historial de Clientes
+                </h2>
+                <div class="relative max-w-xl">
+                    <input type="text" id="input-buscar-cliente" oninput="buscarClientes()"
+                        placeholder="Escribe el nombre o teléfono del cliente..."
+                        class="w-full bg-pink-50/35 border border-pink-200 rounded-xl pl-11 pr-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition">
+                    <i data-lucide="search" class="w-5 h-5 text-pink-500 absolute left-3.5 top-3"></i>
+                </div>
+            </div>
+
+            <div class="bg-white border border-pink-200/80 rounded-2xl shadow-xl shadow-pink-500/5 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pink-50/90 border-b border-pink-200/80 text-[11px] font-bold uppercase tracking-wider text-pink-900/80">
+                                <th class="py-3.5 px-4">ID</th>
+                                <th class="py-3.5 px-4">Fecha / Horario</th>
+                                <th class="py-3.5 px-4">Cliente / Teléfono</th>
+                                <th class="py-3.5 px-4">Servicio</th>
+                                <th class="py-3.5 px-4">Especialista</th>
+                                <th class="py-3.5 px-4 text-right">Total</th>
+                                <th class="py-3.5 px-4 text-right">Saldo</th>
+                                <th class="py-3.5 px-4 text-center">Estado</th>
+                                <th class="py-3.5 px-4 text-right">WhatsApp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-buscar-body" class="divide-y divide-pink-100 text-sm">
+                            <!-- Resultados dinámicos -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="buscar-empty" class="py-12 px-4 text-center text-zinc-500">
+                    <i data-lucide="users" class="w-10 h-10 mx-auto text-pink-300 mb-2"></i>
+                    <p class="text-sm text-zinc-700">Ingresa un nombre o teléfono para consultar el historial de citas.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="border-t border-pink-200/70 bg-white/60 py-4 px-6 text-center text-xs text-pink-900/60 font-medium">
+        Sistema de Gestión de Recepción • Estudio de Estética & Tatuajes
+    </footer>
+
+    <script>
+        // ==================== CONFIGURACIÓN Y ESTADO ====================
+        const STORAGE_KEY = 'agenda_estudio_citas';
+        const NOMBRE_ESTUDIO = 'Estudio de Estética & Tatuajes';
+
+        const DURACIONES_BASE = {
+            'Uñas': 120,
+            'Pestañas': 120,
+            'Microblading': 180,
+            'Tatuaje': 240
+        };
+
+        let citas = [];
+        let mensajeWhatsAppActual = '';
+
+        // ==================== UTILIDADES DE FECHA Y FORMATO ====================
+        function obtenerFechaHoyStr() {
+            const hoy = new Date();
+            const yyyy = hoy.getFullYear();
+            const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+            const dd = String(hoy.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatearMoneda(valor) {
+            return new Intl.NumberFormat('es-MX', {
+                style: 'currency',
+                currency: 'MXN',
+                minimumFractionDigits: 2
+            }).format(Number(valor) || 0);
+        }
+
+        function horaAMinutos(horaStr) {
+            const [h, m] = horaStr.split(':').map(Number);
+            return (h * 60) + m;
+        }
+
+        function calcularHoraFin(horaInicioStr, duracionMin) {
+            const totalMin = horaAMinutos(horaInicioStr) + Number(duracionMin);
+            const h = Math.floor((totalMin / 60) % 24);
+            const m = totalMin % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function limpiarTelefonoWA(telefono) {
+            const digitos = (telefono || '').replace(/\D/g, '');
+            if (digitos.length === 10) {
+                return `52${digitos}`;
+            }
+            return digitos;
+        }
+
+        function escaparHTML(texto) {
+            const div = document.createElement('div');
+            div.textContent = texto ?? '';
+            return div.innerHTML;
+        }
+
+        // ==================== NOTIFICACIONES TOAST ====================
+        function mostrarToast(mensaje, tipo = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const estilos = {
+                success: 'bg-white border-emerald-300 text-emerald-900 shadow-emerald-900/10',
+                error: 'bg-rose-50 border-rose-300 text-rose-900 shadow-rose-900/10',
+                info: 'bg-white border-pink-300 text-pink-950 shadow-pink-900/10'
+            };
+
+            const iconos = {
+                success: '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>',
+                info: '<i data-lucide="sparkles" class="w-5 h-5 text-pink-600 shrink-0"></i>'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium transition-all duration-300 transform translate-y-0 ${estilos[tipo] || estilos.info}`;
+            toast.innerHTML = `
+                ${iconos[tipo] || iconos.info}
+                <span class="flex-1">${escaparHTML(mensaje)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // ==================== PERSISTENCIA LOCALSTORAGE ====================
+        function cargarCitas() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                citas = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(citas)) citas = [];
+            } catch (e) {
+                console.error('Error leyendo localStorage:', e);
+                citas = [];
+            }
+            actualizarDatalistEspecialistas();
+        }
+
+        function guardarCitasStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(citas));
+                actualizarDatalistEspecialistas();
+            } catch (e) {
+                mostrarToast('Error al guardar en el navegador (almacenamiento lleno).', 'error');
+            }
+        }
+
+        function actualizarDatalistEspecialistas() {
+            const datalist = document.getElementById('lista-especialistas');
+            const unicos = [...new Set(citas.map(c => c.especialista.trim()).filter(Boolean))];
+            datalist.innerHTML = unicos.map(esp => `<option value="${escaparHTML(esp)}">`).join('');
+        }
+
+        // ==================== NAVEGACIÓN DE PESTAÑAS ====================
+        function cambiarTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap text-pink-900/70 hover:text-pink-900 hover:bg-pink-100/70 border border-transparent cursor-pointer';
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-gradient-to-r from-pink-600 to-rose-500 text-white shadow-md shadow-pink-500/20 cursor-pointer';
+
+            if (tabId === 'agenda') renderizarAgenda();
+            if (tabId === 'buscar') buscarClientes();
+        }
+
+        // ==================== LÓGICA PESTAÑA 1: AGENDAR Y WHATSAPP ====================
+        function actualizarDuracionSugerida() {
+            const servicio = document.getElementById('servicio').value;
+            const duracion = DURACIONES_BASE[servicio] || 120;
+            document.getElementById('duracion').value = duracion;
+            actualizarVistaPreviaHorario();
+        }
+
+        function actualizarVistaPreviaHorario() {
+            const horaIni = document.getElementById('hora-inicio').value || '11:00';
+            const duracion = parseInt(document.getElementById('duracion').value, 10) || 60;
+            const horaFin = calcularHoraFin(horaIni, duracion);
+            document.getElementById('badge-horario-calculado').textContent = `${horaIni} a ${horaFin} hrs`;
+            document.getElementById('alerta-empalme').classList.add('hidden');
+        }
+
+        function verificarDisponibilidad(especialista, fecha, horaInicio, horaFin) {
+            const espNorm = especialista.trim().toLowerCase();
+            const nuevaIni = horaAMinutos(horaInicio);
+            const nuevaFin = horaAMinutos(horaFin);
+
+            const citasMismoDia = citas.filter(c =>
+                c.estado !== 'Cancelada' &&
+                c.fecha === fecha &&
+                c.especialista.trim().toLowerCase() === espNorm
+            );
+
+            for (const c of citasMismoDia) {
+                const exIni = horaAMinutos(c.hora_inicio);
+                const exFin = horaAMinutos(c.hora_fin);
+                // Regla de intersección estricta
+                if (nuevaIni < exFin && nuevaFin > exIni) {
+                    return {
+                        disponible: false,
+                        mensaje: `El especialista <strong>${escaparHTML(c.especialista)}</strong> ya tiene agendado a <strong>${escaparHTML(c.cliente)}</strong> (${escaparHTML(c.servicio)}) de <strong>${c.hora_inicio} a ${c.hora_fin}</strong>.`
+                    };
+                }
+            }
+            return { disponible: true };
+        }
+
+        function agendarCita(event) {
+            event.preventDefault();
+            const alertaEmpalme = document.getElementById('alerta-empalme');
+            alertaEmpalme.classList.add('hidden');
+
+            const cliente = document.getElementById('cliente').value.trim();
+            const telefono = document.getElementById('telefono').value.trim();
+            const servicio = document.getElementById('servicio').value;
+            const detalleInput = document.getElementById('detalle').value.trim();
+            const detalle = detalleInput || servicio;
+            const especialista = document.getElementById('especialista').value.trim();
+            const fecha = document.getElementById('fecha').value;
+            const horaInicio = document.getElementById('hora-inicio').value;
+            const duracionMin = parseInt(document.getElementById('duracion').value, 10);
+            const costoTotal = parseFloat(document.getElementById('costo-total').value) || 0;
+            const anticipo = parseFloat(document.getElementById('anticipo').value) || 0;
+
+            if (!cliente || !especialista || !fecha || !horaInicio || !duracionMin || duracionMin <= 0) {
+                mostrarToast('Por favor completa todos los campos obligatorios correctamente.', 'error');
+                return;
+            }
+
+            if (costoTotal > 0 && anticipo > costoTotal) {
+                mostrarToast('El anticipo no puede ser mayor al costo total cotizado.', 'error');
+                return;
+            }
+
+            if (horaAMinutos(horaInicio) + duracionMin > 24 * 60) {
+                mostrarToast('La cita excede las 24:00 hrs del día seleccionado. Ajusta la hora o duración.', 'error');
+                return;
+            }
+
+            const horaFin = calcularHoraFin(horaInicio, duracionMin);
+            const check = verificarDisponibilidad(especialista, fecha, horaInicio, horaFin);
+
+            if (!check.disponible) {
+                document.getElementById('alerta-empalme-texto').innerHTML = check.mensaje;
+                alertaEmpalme.classList.remove('hidden');
+                mostrarToast('Empalme de horario detectado. Revisa la alerta.', 'error');
+                return;
+            }
+
+            const siguienteId = citas.length > 0 ? Math.max(...citas.map(c => c.id)) + 1 : 1;
+
+            const nuevaCita = {
+                id: siguienteId,
+                cliente,
+                telefono,
+                servicio,
+                detalle,
+                especialista,
+                fecha,
+                hora_inicio: horaInicio,
+                duracion_min: duracionMin,
+                hora_fin: horaFin,
+                costo_total: costoTotal,
+                anticipo,
+                estado: 'Confirmada'
+            };
+
+            citas.push(nuevaCita);
+            guardarCitasStorage();
+            generarPanelWhatsApp(nuevaCita);
+
+            mostrarToast(`Cita #${nuevaCita.id} agendada para ${cliente} (${horaInicio} - ${horaFin}).`, 'success');
+        }
+
+        function construirTextoWhatsApp(cita) {
+            const saldo = Math.max(0, cita.costo_total - cita.anticipo);
+            return [
+                `✨ *CONFIRMACIÓN DE CITA - ${NOMBRE_ESTUDIO.toUpperCase()}* ✨`,
+                ``,
+                `Hola *${cita.cliente}*, tu cita ha quedado agendada con los siguientes detalles:`,
+                ``,
+                `💅 *Servicio:* ${cita.servicio} (${cita.detalle})`,
+                `👤 *Especialista:* ${cita.especialista}`,
+                `📅 *Fecha:* ${cita.fecha}`,
+                `⏰ *Horario:* ${cita.hora_inicio} a ${cita.hora_fin} hrs`,
+                ``,
+                `💳 *Resumen de pago:*`,
+                `• Total cotizado: ${formatearMoneda(cita.costo_total)}`,
+                `• Anticipo recibido: ${formatearMoneda(cita.anticipo)}`,
+                `• *Saldo pendiente en estudio:* ${formatearMoneda(saldo)}`,
+                ``,
+                `📌 _Te pedimos llegar 10 minutos antes. En caso de requerir reprogramar, avísanos con al menos 24 horas de anticipación._`,
+                ``,
+                `¡Te esperamos! 💖`
+            ].join('\n');
+        }
+
+        function generarPanelWhatsApp(cita) {
+            const mensaje = construirTextoWhatsApp(cita);
+            mensajeWhatsAppActual = mensaje;
+
+            const telLimpio = limpiarTelefonoWA(cita.telefono);
+            const encoded = encodeURIComponent(mensaje);
+            const urlWa = telLimpio
+                ? `https://wa.me/${telLimpio}?text=${encoded}`
+                : `https://wa.me/?text=${encoded}`;
+
+            document.getElementById('wa-empty-state').classList.add('hidden');
+            document.getElementById('wa-ready-state').classList.remove('hidden');
+
+            document.getElementById('wa-preview-box').textContent = mensaje;
+            document.getElementById('btn-abrir-wa').href = urlWa;
+
+            const badge = document.getElementById('wa-status-badge');
+            badge.textContent = `Cita #${cita.id}`;
+            badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-pink-100 text-pink-700 border border-pink-300';
+
+            document.getElementById('wa-destino-info').textContent = telLimpio
+                ? `WhatsApp: +${telLimpio}`
+                : 'Sin número registrado (se abrirá selector de contacto)';
+        }
+
+        function reenviarWhatsAppDesdeAgenda(id) {
+            const cita = citas.find(c => c.id === id);
+            if (!cita) return;
+            generarPanelWhatsApp(cita);
+            cambiarTab('agendar');
+            mostrarToast(`Confirmación de ${cita.cliente} cargada en el panel de WhatsApp.`, 'info');
+        }
+
+        function copiarMensajeWA() {
+            if (!mensajeWhatsAppActual) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = mensajeWhatsAppActual;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                mostrarToast('Mensaje copiado al portapapeles.', 'success');
+            } catch (err) {
+                mostrarToast('No se pudo copiar automáticamente.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== LÓGICA PESTAÑA 2: AGENDA Y ACCIONES ====================
+        function toggleFiltroFecha() {
+            const verTodas = document.getElementById('filtro-todas-proximas').checked;
+            document.getElementById('filtro-fecha').disabled = verTodas;
+            renderizarAgenda();
+        }
+
+        function renderizarBadgeEstado(estado) {
+            if (estado === 'Completada') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completada</span>`;
+            }
+            if (estado === 'Cancelada') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Cancelada</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-800 border border-pink-200">Confirmada</span>`;
+        }
+
+        function renderizarAgenda() {
+            const verTodas = document.getElementById('filtro-todas-proximas').checked;
+            const fechaFiltro = document.getElementById('filtro-fecha').value || obtenerFechaHoyStr();
+            const espFiltro = document.getElementById('filtro-especialista').value.trim().toLowerCase();
+            const hoyStr = obtenerFechaHoyStr();
+
+            let filtradas = citas.filter(c => {
+                if (verTodas) {
+                    if (c.fecha < hoyStr) return false;
+                } else {
+                    if (c.fecha !== fechaFiltro) return false;
+                }
+                if (espFiltro && !c.especialista.toLowerCase().includes(espFiltro)) {
+                    return false;
+                }
+                return true;
+            });
+
+            filtradas.sort((a, b) => {
+                if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
+                return a.hora_inicio.localeCompare(b.hora_inicio);
+            });
+
+            // Calcular métricas sobre citas activas (no canceladas)
+            const activas = filtradas.filter(c => c.estado !== 'Cancelada');
+            const totalProyectado = activas.reduce((acc, c) => acc + c.costo_total, 0);
+            const totalAnticipos = activas.reduce((acc, c) => acc + c.anticipo, 0);
+            const totalPorCobrar = activas.reduce((acc, c) => acc + Math.max(0, c.costo_total - c.anticipo), 0);
+
+            document.getElementById('metric-citas').textContent = activas.length;
+            document.getElementById('metric-total').textContent = formatearMoneda(totalProyectado);
+            document.getElementById('metric-anticipos').textContent = formatearMoneda(totalAnticipos);
+            document.getElementById('metric-saldo').textContent = formatearMoneda(totalPorCobrar);
+
+            const tbody = document.getElementById('tabla-agenda-body');
+            const emptyDiv = document.getElementById('agenda-empty');
+
+            if (filtradas.length === 0) {
+                tbody.innerHTML = '';
+                emptyDiv.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyDiv.classList.add('hidden');
+            tbody.innerHTML = filtradas.map(c => {
+                const saldo = Math.max(0, c.costo_total - c.anticipo);
+                const esCancelada = c.estado === 'Cancelada';
+                const esCompletada = c.estado === 'Completada';
+                const rowOpacity = esCancelada ? 'opacity-50 bg-zinc-50/50' : 'hover:bg-pink-50/40';
+
+                return `
+                    <tr class="transition ${rowOpacity}">
+                        <td class="py-3.5 px-4 font-mono text-xs font-semibold text-pink-700">#${c.id}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-semibold text-zinc-900">${escaparHTML(c.fecha)}</div>
+                            <div class="text-xs text-pink-600 font-semibold">${c.hora_inicio} - ${c.hora_fin}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-zinc-900">${escaparHTML(c.servicio)}</div>
+                            <div class="text-xs text-zinc-500">${escaparHTML(c.detalle)}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-zinc-900">${escaparHTML(c.cliente)}</div>
+                            <div class="text-xs text-zinc-500">${escaparHTML(c.telefono || 'Sin teléfono')}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-medium text-zinc-700">${escaparHTML(c.especialista)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium text-zinc-700 whitespace-nowrap">${formatearMoneda(c.costo_total)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">${formatearMoneda(c.anticipo)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${saldo > 0 && !esCancelada ? 'text-pink-600' : 'text-zinc-400'} whitespace-nowrap">${formatearMoneda(saldo)}</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${renderizarBadgeEstado(c.estado)}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button onclick="reenviarWhatsAppDesdeAgenda(${c.id})" title="Generar / Reenviar WhatsApp"
+                                    class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                </button>
+                                ${!esCancelada && !esCompletada ? `
+                                    <button onclick="abrirModalAbono(${c.id})" title="Registrar abono parcial"
+                                        class="p-2 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 transition cursor-pointer">
+                                        <i data-lucide="banknote" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="solicitarCompletarCita(${c.id})" title="Completar y liquidar saldo"
+                                        class="p-2 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 transition cursor-pointer">
+                                        <i data-lucide="check-check" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="solicitarCancelarCita(${c.id})" title="Cancelar cita y liberar horario"
+                                        class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+                                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== MODALES DE ABONO Y CONFIRMACIÓN ====================
+        function abrirModalAbono(id) {
+            const cita = citas.find(c => c.id === id);
+            if (!cita) return;
+            const saldo = Math.max(0, cita.costo_total - cita.anticipo);
+
+            document.getElementById('abono-cita-id').value = cita.id;
+            const inputMonto = document.getElementById('abono-monto');
+            inputMonto.value = saldo > 0 ? saldo : '';
+            inputMonto.max = saldo > 0 ? saldo : '';
+
+            document.getElementById('modal-abono-info').innerHTML = `
+                <div class="flex justify-between"><span class="text-zinc-500">Cliente:</span> <strong class="text-zinc-900">${escaparHTML(cita.cliente)}</strong></div>
+                <div class="flex justify-between"><span class="text-zinc-500">Costo total:</span> <span class="font-medium">${formatearMoneda(cita.costo_total)}</span></div>
+                <div class="flex justify-between"><span class="text-zinc-500">Anticipo actual:</span> <span class="text-emerald-600 font-semibold">${formatearMoneda(cita.anticipo)}</span></div>
+                <div class="flex justify-between border-t border-pink-200 pt-1.5 mt-1.5"><span class="text-pink-950 font-semibold">Saldo pendiente:</span> <strong class="text-pink-600">${formatearMoneda(saldo)}</strong></div>
+            `;
+
+            const modal = document.getElementById('modal-abono');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalAbono() {
+            const modal = document.getElementById('modal-abono');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function guardarAbono(event) {
+            event.preventDefault();
+            const id = parseInt(document.getElementById('abono-cita-id').value, 10);
+            const monto = parseFloat(document.getElementById('abono-monto').value) || 0;
+            const cita = citas.find(c => c.id === id);
+            if (!cita || monto <= 0) return;
+
+            if (cita.costo_total > 0 && (cita.anticipo + monto) > cita.costo_total) {
+                mostrarToast('El abono excede el saldo pendiente de la cita.', 'error');
+                return;
+            }
+
+            cita.anticipo += monto;
+            guardarCitasStorage();
+            cerrarModalAbono();
+            renderizarAgenda();
+            mostrarToast(`Abono de ${formatearMoneda(monto)} registrado a ${cita.cliente}.`, 'success');
+        }
+
+        function abrirModalConfirmar(titulo, mensaje, callback) {
+            document.getElementById('confirm-titulo').textContent = titulo;
+            document.getElementById('confirm-mensaje').textContent = mensaje;
+            const btn = document.getElementById('btn-confirmar-accion');
+            btn.onclick = () => {
+                callback();
+                cerrarModalConfirmar();
+            };
+            const modal = document.getElementById('modal-confirmar');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalConfirmar() {
+            const modal = document.getElementById('modal-confirmar');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function solicitarCompletarCita(id) {
+            const cita = citas.find(c => c.id === id);
+            if (!cita) return;
+            abrirModalConfirmar(
+                'Completar y Liquidar Cita',
+                `¿Confirmas que el servicio de ${cita.cliente} (${cita.servicio}) ha finalizado y se liquidó el total de ${formatearMoneda(cita.costo_total)}?`,
+                () => {
+                    cita.estado = 'Completada';
+                    cita.anticipo = cita.costo_total;
+                    guardarCitasStorage();
+                    renderizarAgenda();
+                    mostrarToast(`Cita #${cita.id} marcada como Completada y liquidada.`, 'success');
+                }
+            );
+        }
+
+        function solicitarCancelarCita(id) {
+            const cita = citas.find(c => c.id === id);
+            if (!cita) return;
+            abrirModalConfirmar(
+                'Cancelar Cita',
+                `¿Deseas cancelar la cita #${cita.id} de ${cita.cliente} (${cita.fecha} de ${cita.hora_inicio} a ${cita.hora_fin})? El bloque horario quedará disponible nuevamente.`,
+                () => {
+                    cita.estado = 'Cancelada';
+                    guardarCitasStorage();
+                    renderizarAgenda();
+                    mostrarToast(`Cita #${cita.id} cancelada. Horario liberado.`, 'info');
+                }
+            );
+        }
+
+        // ==================== LÓGICA PESTAÑA 3: BUSCAR CLIENTE ====================
+        function buscarClientes() {
+            const termino = document.getElementById('input-buscar-cliente').value.trim().toLowerCase();
+            const tbody = document.getElementById('tabla-buscar-body');
+            const emptyDiv = document.getElementById('buscar-empty');
+
+            if (!termino) {
+                tbody.innerHTML = '';
+                emptyDiv.classList.remove('hidden');
+                return;
+            }
+
+            const resultados = citas
+                .filter(c =>
+                    c.cliente.toLowerCase().includes(termino) ||
+                    (c.telefono && c.telefono.toLowerCase().includes(termino))
+                )
+                .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.hora_inicio.localeCompare(b.hora_inicio));
+
+            if (resultados.length === 0) {
+                tbody.innerHTML = '';
+                emptyDiv.classList.remove('hidden');
+                return;
+            }
+
+            emptyDiv.classList.add('hidden');
+            tbody.innerHTML = resultados.map(c => {
+                const saldo = Math.max(0, c.costo_total - c.anticipo);
+                return `
+                    <tr class="hover:bg-pink-50/40 transition">
+                        <td class="py-3.5 px-4 font-mono text-xs font-semibold text-pink-700">#${c.id}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-semibold text-zinc-900">${escaparHTML(c.fecha)}</div>
+                            <div class="text-xs text-pink-600 font-semibold">${c.hora_inicio} - ${c.hora_fin}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-zinc-900">${escaparHTML(c.cliente)}</div>
+                            <div class="text-xs text-zinc-500">${escaparHTML(c.telefono || 'Sin teléfono')}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-medium text-zinc-900">${escaparHTML(c.servicio)}</div>
+                            <div class="text-xs text-zinc-500">${escaparHTML(c.detalle)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-zinc-700">${escaparHTML(c.especialista)}</td>
+                        <td class="py-3.5 px-4 text-right text-zinc-700">${formatearMoneda(c.costo_total)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${saldo > 0 && c.estado !== 'Cancelada' ? 'text-pink-600' : 'text-zinc-400'}">${formatearMoneda(saldo)}</td>
+                        <td class="py-3.5 px-4 text-center">${renderizarBadgeEstado(c.estado)}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button onclick="reenviarWhatsAppDesdeAgenda(${c.id})" title="Ver confirmación WhatsApp"
+                                class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== EXPORTAR E IMPORTAR RESPALDOS ====================
+        function exportarJSON() {
+            const dataStr = JSON.stringify(citas, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `respaldo_agenda_estudio_${obtenerFechaHoyStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('Respaldo JSON descargado correctamente.', 'success');
+        }
+
+        function exportarCSV() {
+            if (citas.length === 0) {
+                mostrarToast('No hay citas registradas para exportar.', 'info');
+                return;
+            }
+            const encabezados = ['ID', 'Fecha', 'Hora Inicio', 'Hora Fin', 'Duracion Min', 'Servicio', 'Detalle', 'Cliente', 'Telefono', 'Especialista', 'Costo Total', 'Anticipo', 'Saldo', 'Estado'];
+            const filas = citas.map(c => {
+                const saldo = Math.max(0, c.costo_total - c.anticipo);
+                return [
+                    c.id,
+                    c.fecha,
+                    c.hora_inicio,
+                    c.hora_fin,
+                    c.duracion_min,
+                    `"${(c.servicio || '').replace(/"/g, '""')}"`,
+                    `"${(c.detalle || '').replace(/"/g, '""')}"`,
+                    `"${(c.cliente || '').replace(/"/g, '""')}"`,
+                    `"${(c.telefono || '').replace(/"/g, '""')}"`,
+                    `"${(c.especialista || '').replace(/"/g, '""')}"`,
+                    c.costo_total,
+                    c.anticipo,
+                    saldo,
+                    c.estado
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [encabezados.join(','), ...filas].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `agenda_estudio_${obtenerFechaHoyStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('Archivo CSV exportado correctamente.', 'success');
+        }
+
+        function importarJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importadas = JSON.parse(e.target.result);
+                    if (!Array.isArray(importadas)) throw new Error('Formato inválido');
+                    citas = importadas;
+                    guardarCitasStorage();
+                    renderizarAgenda();
+                    mostrarToast(`Se restauraron ${citas.length} citas desde el respaldo.`, 'success');
+                } catch (err) {
+                    mostrarToast('El archivo seleccionado no es un respaldo JSON válido.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== INICIALIZACIÓN ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            const hoy = obtenerFechaHoyStr();
+            document.getElementById('fecha').value = hoy;
+            document.getElementById('filtro-fecha').value = hoy;
+
+            cargarCitas();
+            actualizarVistaPreviaHorario();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
